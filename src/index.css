@@ -1,3 +1,53 @@
+@import "@fontsource/bangers/latin-400.css";
+@import "@fontsource/permanent-marker/latin-400.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+  /* Muro de tijolos + manchas de spray */
+  .muro {
+    background-color: #17131a;
+    background-image:
+      radial-gradient(60rem 34rem at 50% -6rem, rgb(255 0 80 / 0.5), transparent 70%),
+      radial-gradient(38rem 38rem at -8% 42%, rgb(0 163 255 / 0.28), transparent 70%),
+      radial-gradient(40rem 40rem at 108% 66%, rgb(139 43 255 / 0.36), transparent 70%),
+      radial-gradient(44rem 26rem at 30% 104%, rgb(255 176 0 / 0.26), transparent 70%),
+      url("/muro.webp");
+    background-size: auto, auto, auto, auto, 640px 480px;
+  }
+
+  /* Banner colado no muro: entra "batendo", torto, e salta ao passar o mouse */
+  .cartaz {
+    @apply relative block w-full;
+    filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.7));
+    transform: rotate(var(--giro, 0deg));
+    transition: transform 0.25s cubic-bezier(0.34, 1.7, 0.5, 1), filter 0.2s;
+    animation: colar 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+    animation-delay: var(--atraso, 0ms);
+  }
+  a.cartaz:hover,
+  a.cartaz:focus-visible {
+    z-index: 10;
+    outline: none;
+    transform: rotate(calc(var(--giro, 0deg) * -1)) scale(1.06);
+    filter: drop-shadow(7px 7px 0 var(--cor, #ff0050));
+  }
+  a.cartaz:active {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes colar {
+  from {
+    transform: rotate(calc(var(--giro, 0deg) * 4)) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartaz {
+    animation: none;
+    transition: none;
+  }
+}

@@ -31,7 +31,7 @@ describe("LinksPage", () => {
     expect(screen.getByAltText("Primeiro").closest("a")?.getAttribute("target")).toBe("_self");
     expect(screen.getByAltText("Segundo").closest("a")?.getAttribute("target")).toBe("_blank");
     expect(screen.getByAltText("Perigoso").closest("a")).toBeNull();
-    expect(screen.getByText("@podemais.store")).toBeTruthy();
+    expect(screen.queryByText(/@podemais/)).toBeNull(); // sem rede social na página
     expect(document.title).toBe("Links | Pode Mais");
   });
 

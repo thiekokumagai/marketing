@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import type { StoreSettings } from "@/lib/store-settings";
 import { useStoreFavicon } from "@/hooks/useStoreFavicon";
 import { trackCustomEvent } from "@/lib/facebook-pixel";
@@ -9,10 +9,17 @@ interface LinksPageProps {
   isLoading: boolean;
 }
 
-const bannerClass =
-  "w-full transition-transform hover:scale-[1.02] active:scale-[0.98] block relative min-h-[100px] bg-zinc-900/50 rounded-xl overflow-hidden shadow-md";
+/** Inclinação e cor da sombra de cada banner, para parecerem colados à mão no muro. */
+const GIROS = ["-1deg", "0.8deg", "0.8deg", "-1deg", "-0.8deg", "1deg"];
+const CORES = ["#ff0050", "#00c8ff", "#ffd60a", "#5dff2b", "#ff7a00", "#8b2bff"];
+const estiloCartaz = (idx: number) =>
+  ({
+    "--giro": GIROS[idx % GIROS.length],
+    "--cor": CORES[idx % CORES.length],
+    "--atraso": `${Math.min(idx, 6) * 80}ms`,
+  }) as CSSProperties;
 
-/** Página de links da Pode Mais. Visual e comportamento iguais ao /links do site da loja. */
+/** Página de links da Pode Mais. Visual de muro grafitado; os banners vêm do admin. */
 export default function LinksPage({ settings, isLoading }: LinksPageProps) {
   useEffect(() => {
     document.title = settings?.storeName ? `Links | ${settings.storeName}` : "Links | Pode Mais";
@@ -20,7 +27,6 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
 
   useStoreFavicon(settings?.faviconUrl);
 
-  const instagramHandle = settings?.instagram ? settings.instagram.replace("@", "") : "podemais.store";
   const logoSrc = settings?.whiteLogoUrl || settings?.logoUrl;
 
   const links = (settings?.marketingLinks ?? [])
@@ -28,45 +34,47 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center py-12 px-4 sm:px-6 relative overflow-hidden font-sans">
-      {/* Brilhos de fundo */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-lg h-[400px] bg-red-600/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-64 h-64 bg-orange-500/10 blur-[100px] rounded-full pointer-events-none" />
-
-      <div className="relative z-10 w-full max-w-md flex flex-col items-center animate-in fade-in slide-in-from-bottom-8 duration-700">
+    <div className="muro relative flex min-h-screen flex-col items-center overflow-hidden px-2 pb-12 text-white sm:px-6">
+      <header className="relative z-20 flex w-full flex-col items-center">
+        <h1 className="sr-only">Pode Mais: links oficiais</h1>
+        {/* Explosão de tinta atrás da logo (só decoração) */}
+        <img
+          src="/splash.webp"
+          alt=""
+          width={1540}
+          height={868}
+          className="pointer-events-none absolute left-1/2 top-0 w-[118vw] max-w-none -translate-x-1/2 sm:w-[40rem]"
+        />
         {/* Logo: leva para a loja */}
         <a
           href={`${STORE_URL}/`}
-          className="mb-5 flex-shrink-0 flex items-center justify-center rounded-2xl overflow-hidden shadow-lg transition-transform hover:scale-105"
+          className="relative mt-[20vw] flex w-[58vw] items-center justify-center transition-transform duration-300 hover:-rotate-3 hover:scale-110 sm:mt-[6.6rem] sm:w-80"
           title="Ir para a loja"
         >
           {isLoading ? (
-            <div className="w-24 h-24 animate-pulse bg-zinc-800 rounded-2xl" />
+            <div className="aspect-[2.6] w-full animate-pulse rounded-2xl bg-white/10" />
           ) : logoSrc ? (
-            <img src={logoSrc} alt="Logo" className="w-full h-full object-cover max-h-24" loading="eager" />
+            <img
+              src={logoSrc}
+              alt="Logo"
+              className="h-auto w-full object-contain"
+              loading="eager"
+            />
           ) : (
-            <div className="w-24 h-24 flex items-center justify-center font-bold text-3xl bg-gradient-to-tr from-red-600 to-orange-500 text-white rounded-2xl">
-              PM
+            <div className="-rotate-3 font-graffiti text-6xl tracking-wide">
+              PODE <span className="text-[#ff0050]">MAIS</span>
             </div>
           )}
         </a>
+      </header>
 
-        <a
-          href={`https://instagram.com/${encodeURIComponent(instagramHandle)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-2xl font-bold tracking-tight mb-2 text-center text-white min-h-[32px] hover:text-red-400 transition-colors"
-        >
-          
-        </a>
-        
+      <main className="relative z-10 mt-[20vw] w-full max-w-lg sm:mt-32 lg:max-w-6xl">
         {/* Banners cadastrados no admin (Página de Links) */}
-        <div className="w-full flex flex-col gap-4 mb-8">
+        <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
           {isLoading ? (
-            <>
-              <div className="w-full h-[120px] sm:h-[150px] bg-zinc-800/50 animate-pulse rounded-xl" />
-              <div className="w-full h-[120px] sm:h-[150px] bg-zinc-800/50 animate-pulse rounded-xl" />
-            </>
+            [0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="cartaz aspect-[54/25] animate-pulse rounded-xl bg-black/50" style={estiloCartaz(idx)} />
+            ))
           ) : (
             links.map((link, idx) => {
               const resolved = resolveLink(link.url);
@@ -74,8 +82,8 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
                 <img
                   src={link.imageUrl}
                   alt={link.title || `Banner ${idx + 1}`}
-                  className="w-full h-auto object-contain"
-                  loading={idx === 0 ? "eager" : "lazy"}
+                  className="aspect-[54/25] h-auto w-full object-contain"
+                  loading={idx < 4 ? "eager" : "lazy"}
                   decoding="async"
                 />
               );
@@ -83,7 +91,7 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
               // URL vazia ou bloqueada (ex.: javascript:): mostra o banner sem link
               if (!resolved) {
                 return (
-                  <div key={link.id || idx} className={bannerClass} data-testid="banner-sem-link">
+                  <div key={link.id || idx} className="cartaz" style={estiloCartaz(idx)} data-testid="banner-sem-link">
                     {image}
                   </div>
                 );
@@ -96,7 +104,8 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
                   target={resolved.isInternal ? "_self" : "_blank"}
                   rel={resolved.isInternal ? undefined : "noopener noreferrer"}
                   onClick={() => trackCustomEvent("Categoria", { content_name: link.title || "Banner", link: resolved.url })}
-                  className={`${bannerClass} cursor-pointer`}
+                  className="cartaz"
+                  style={estiloCartaz(idx)}
                 >
                   {image}
                 </a>
@@ -104,7 +113,13 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
             })
           )}
         </div>
-      </div>
+      </main>
+
+      <footer className="relative z-10 mt-12">
+        <span className="flex h-14 w-14 shrink-0 -rotate-12 items-center justify-center rounded-full border-[3px] border-[#ff0050] bg-[#ff0050] font-graffiti text-2xl text-white">
+          +18
+        </span>
+      </footer>
     </div>
   );
 }
