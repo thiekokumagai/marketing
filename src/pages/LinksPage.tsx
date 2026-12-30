@@ -1,8 +1,9 @@
-import { useEffect, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { StoreSettings } from "@/lib/store-settings";
+import TintaSpray from "@/components/TintaSpray";
 import { useStoreFavicon } from "@/hooks/useStoreFavicon";
 import { trackCustomEvent } from "@/lib/facebook-pixel";
-import { resolveLink, STORE_URL } from "@/lib/resolve-link";
+import { resolveLink } from "@/lib/resolve-link";
 
 interface LinksPageProps {
   settings?: StoreSettings;
@@ -27,6 +28,10 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
 
   useStoreFavicon(settings?.faviconUrl);
 
+  // a logo só "carimba" depois de baixar e de o spray cobrir o muro atrás dela
+  const [logoBaixada, setLogoBaixada] = useState(false);
+  const [muroPintado, setMuroPintado] = useState(false);
+  const aoCobrir = useCallback(() => setMuroPintado(true), []);
   const logoSrc = settings?.whiteLogoUrl || settings?.logoUrl;
 
   const links = (settings?.marketingLinks ?? [])
@@ -34,43 +39,37 @@ export default function LinksPage({ settings, isLoading }: LinksPageProps) {
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div className="muro relative flex min-h-screen flex-col items-center overflow-hidden px-2 pb-12 text-white sm:px-6">
+    <div className="muro relative flex min-h-screen flex-col items-center overflow-hidden px-4 pb-12 text-white sm:px-6">
       <header className="relative z-20 flex w-full flex-col items-center">
         <h1 className="sr-only">Pode Mais: links oficiais</h1>
-        {/* Explosão de tinta atrás da logo (só decoração) */}
-        <img
-          src="/splash.webp"
-          alt=""
-          width={1540}
-          height={868}
-          className="pointer-events-none absolute left-1/2 top-0 w-[118vw] max-w-none -translate-x-1/2 sm:w-[40rem]"
+        {/* Tinta pichada atrás da logo (só decoração) */}
+        <TintaSpray
+          aoCobrir={aoCobrir}
+          className="absolute left-1/2 top-0 w-[118vw] max-w-none -translate-x-1/2 sm:w-[40rem]"
         />
-        {/* Logo: leva para a loja */}
-        <a
-          href={`${STORE_URL}/`}
-          className="relative mt-[20vw] flex w-[58vw] items-center justify-center transition-transform duration-300 hover:-rotate-3 hover:scale-110 sm:mt-[6.6rem] sm:w-80"
-          title="Ir para a loja"
-        >
+        {/* Logo (sem link) */}
+        <div className="relative mt-[20vw] flex w-[58vw] items-center justify-center sm:mt-[6.6rem] sm:w-80">
           {isLoading ? (
-            <div className="aspect-[2.6] w-full animate-pulse rounded-2xl bg-white/10" />
+            <div className={`aspect-[2.6] w-full rounded-2xl ${muroPintado ? "animate-pulse bg-white/10" : ""}`} />
           ) : logoSrc ? (
             <img
               src={logoSrc}
               alt="Logo"
-              className="h-auto w-full object-contain"
+              className={`h-auto w-full object-contain ${logoBaixada && muroPintado ? "carimbo" : "opacity-0"}`}
               loading="eager"
+              onLoad={() => setLogoBaixada(true)}
             />
           ) : (
-            <div className="-rotate-3 font-graffiti text-6xl tracking-wide">
+            <div className={`${muroPintado ? "carimbo" : "opacity-0"} -rotate-3 font-graffiti text-6xl tracking-wide`}>
               PODE <span className="text-[#ff0050]">MAIS</span>
             </div>
           )}
-        </a>
+        </div>
       </header>
 
       <main className="relative z-10 mt-[20vw] w-full max-w-lg sm:mt-32 lg:max-w-6xl">
         {/* Banners cadastrados no admin (Página de Links) */}
-        <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
+        <div className="grid w-full grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-10">
           {isLoading ? (
             [0, 1, 2, 3].map((idx) => (
               <div key={idx} className="cartaz aspect-[54/25] animate-pulse rounded-xl bg-black/50" style={estiloCartaz(idx)} />
